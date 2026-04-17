@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rúbrica · Proyecto Intermodular II</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue: #1a4e8c;
+    --blue-mid: #2563a8;
+    --blue-light: #dbeafe;
+    --green: #166534;
+    --green-light: #dcfce7;
+    --amber: #92400e;
+    --amber-light: #fef3c7;
+    --red: #991b1b;
+    --red-light: #fee2e2;
+    --slate: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; color: var(--text); background: #f8fafc; }
+  h1, h2, .serif { font-family: 'DM Serif Display', serif; }
+  
+  /* Score pill levels */
+  .level-btn { transition: all 0.15s ease; cursor: pointer; border: 2px solid transparent; }
+  .level-btn:hover { transform: translateY(-1px); }
+  .level-btn.selected-ex  { border-color: #166534; background: #166534; color: #fff; }
+  .level-btn.selected-ad  { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
+  .level-btn.selected-ba  { border-color: #d97706; background: #d97706; color: #fff; }
+  .level-btn.selected-in  { border-color: #dc2626; background: #dc2626; color: #fff; }
+  
+  .level-ex { background: var(--green-light); color: var(--green); border-color: #86efac; }
+  .level-ad { background: var(--blue-light); color: #1e40af; border-color: #93c5fd; }
+  .level-ba { background: var(--amber-light); color: var(--amber); border-color: #fcd34d; }
+  .level-in { background: var(--red-light); color: var(--red); border-color: #fca5a5; }
+
+  .ra-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .ra-header { padding: 1rem 1.25rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s; }
+  .ra-header:hover { background: #f8fafc; }
+  .ra-body { border-top: 1px solid var(--border); }
+
+  .ce-row { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: start; padding: .85rem 1.25rem; border-bottom: 1px solid #f1f5f9; }
+  .ce-row:last-of-type { border-bottom: none; }
+  
+  .score-ring { width: 72px; height: 72px; }
+  .ring-track { fill: none; stroke: #e2e8f0; stroke-width: 6; }
+  .ring-progress { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease, stroke 0.3s ease; transform: rotate(-90deg); transform-origin: 50% 50%; }
+
+  .grade-badge { font-family: 'DM Serif Display', serif; font-size: 2.5rem; line-height: 1; }
+
+  /* Feedback modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(4px); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  .modal { background: #fff; border-radius: 16px; max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,.25); }
+
+  /* Weight slider */
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: #e2e8f0; outline: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--blue); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  
+  .sticky-bar { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+
+  @media print {
+    .no-print { display: none !important; }
+    .ra-body { display: block !important; }
+    body { background: white; font-size: 12px; }
+  }
+  @media (max-width: 640px) {
+    .ce-row { grid-template-columns: 1fr; }
+    .levels-row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ STICKY NAV ══════════ -->
+<div class="sticky-bar no-print">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--blue)">
+        <span class="text-white text-sm font-bold">PI</span>
+      </div>
+      <div>
+        <div class="font-semibold text-sm leading-tight" style="color:var(--blue)">Rúbrica · Proyecto Intermodular II</div>
+        <div class="text-xs" style="color:var(--muted)">2º C.F.G.M. Actividades Comerciales · 2025-2026</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="text-right">
+        <div class="text-xs" style="color:var(--muted)">Calificación global</div>
+        <div class="grade-badge" id="nav-grade" style="color:var(--blue)">—</div>
+      </div>
+      <button onclick="openFeedback()" class="no-print px-4 py-2 rounded-lg text-sm font-medium text-white transition-all hover:opacity-90 active:scale-95" style="background:var(--blue)">
+        📋 Generar informe
+      </button>
+      <button onclick="window.print()" class="no-print px-3 py-2 rounded-lg text-sm font-medium border transition-all hover:bg-gray-50" style="border-color:var(--border)">🖨️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MAIN ══════════ -->
+<div class="max-w-5xl mx-auto px-4 py-8">
+
+  <!-- Header -->
+  <div class="mb-8">
+    <h1 class="serif text-3xl mb-1" style="color:var(--blue)">Rúbrica de evaluación docente</h1>
+    <p class="text-sm" style="color:var(--muted)">Módulo 1713 · Proyecto intermodular · Real Decreto 499/2024</p>
+  </div>
+
+  <!-- Meta fields -->
+  <div class="ra-card mb-8">
+    <div class="p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Alumno/a</label>
+        <input id="meta-alumno" type="text" placeholder="Nombre y apellidos" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2" style="border-color:var(--border); focus:ring-color:var(--blue)">
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Docente evaluador/a</label>
+        <input id="meta-docente" type="text" placeholder="Nombre del docente" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none" style="border-color:var(--border)">
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Fecha de evaluación</label>
+        <input id="meta-fecha" type="date" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none" style="border-color:var(--border)">
+      </div>
+    </div>
+  </div>
+
+  <!-- Score summary -->
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8" id="score-summary">
+    <!-- filled by JS -->
+  </div>
+
+  <!-- ══ RA CARDS ══ -->
+  <div id="ra-container"></div>
+
+  <!-- Observations global -->
+  <div class="ra-card mt-2">
+    <div class="p-5">
+      <label class="block text-sm font-semibold mb-2" style="color:var(--text)">📝 Observaciones globales del docente</label>
+      <textarea id="obs-global" rows="4" placeholder="Valoración general, aspectos destacables, contexto especial…" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none resize-y" style="border-color:var(--border)"></textarea>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="flex flex-wrap gap-3 mt-6 no-print">
+    <button onclick="openFeedback()" class="px-5 py-2.5 rounded-lg text-sm font-medium text-white transition-all hover:opacity-90" style="background:var(--blue)">
+      📋 Generar informe de evaluación
+    </button>
+    <button onclick="resetAll()" class="px-5 py-2.5 rounded-lg text-sm font-medium border transition-all hover:bg-gray-50" style="border-color:var(--border)">
+      ↺ Restablecer
+    </button>
+    <button onclick="window.print()" class="px-5 py-2.5 rounded-lg text-sm font-medium border transition-all hover:bg-gray-50" style="border-color:var(--border)">
+      🖨️ Imprimir / PDF
+    </button>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ══════════ FEEDBACK MODAL ══════════ -->
+<div id="modal-bg" class="modal-bg hidden no-print" onclick="if(event.target===this)closeFeedback()">
+  <div class="modal">
+    <div class="p-6 border-b flex justify-between items-start" style="border-color:var(--border)">
+      <div>
+        <h2 class="serif text-2xl" style="color:var(--blue)">Informe de evaluación</h2>
+        <p class="text-xs mt-1" id="modal-meta" style="color:var(--muted)"></p>
+      </div>
+      <button onclick="closeFeedback()" class="text-gray-400 hover:text-gray-600 text-xl leading-none ml-4">✕</button>
+    </div>
+    <div class="p-6" id="modal-body"></div>
+    <div class="p-4 border-t flex gap-3 justify-end" style="border-color:var(--border)">
+      <button onclick="printModal()" class="px-4 py-2 rounded-lg text-sm font-medium border hover:bg-gray-50" style="border-color:var(--border)">🖨️ Imprimir</button>
+      <button onclick="closeFeedback()" class="px-4 py-2 rounded-lg text-sm font-medium text-white" style="background:var(--blue)">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA — RA + CE definitions
+// ══════════════════════════════════════════
+const DATA = [
+  {
+    id: 'ra1',
+    code: 'RA1',
+    title: 'Caracteriza las empresas del sector',
+    subtitle: 'Introducción · Elección del producto · Análisis de empresa y sector',
+    phase: 'Fase I',
+    weight: 20,
+    color: '#1a4e8c',
+    bg: '#eff6ff',
+    icon: '🏢',
+    ces: [
+      { id: 'ra1a', text: 'Se han identificado las empresas tipo más representativas del sector.' },
+      { id: 'ra1b', text: 'Se ha descrito la estructura organizativa de las empresas.' },
+      { id: 'ra1c', text: 'Se han caracterizado los principales departamentos.' },
+      { id: 'ra1d', text: 'Se han determinado las funciones de cada departamento.' },
+      { id: 'ra1e', text: 'Se ha evaluado el volumen de negocio de acuerdo a las necesidades de los clientes.' },
+      { id: 'ra1f', text: 'Se ha definido la estrategia para dar respuesta a las demandas.' },
+      { id: 'ra1g', text: 'Se han valorado los recursos humanos y materiales necesarios.' },
+      { id: 'ra1h', text: 'Se ha realizado el seguimiento de los resultados de acuerdo a la estrategia aplicada.' },
+      { id: 'ra1i', text: 'Se han relacionado los productos o servicios con su posible contribución a los ODS.' },
+    ]
+  },
+  {
+    id: 'ra2',
+    code: 'RA2',
+    title: 'Plantea soluciones viables y elabora el proyecto',
+    subtitle: 'Producto · Proveedores · Costes · Precios · Marketing',
+    phase: 'Fase II',
+    weight: 20,
+    color: '#166534',
+    bg: '#f0fdf4',
+    icon: '💡',
+    ces: [
+      { id: 'ra2a', text: 'Se han identificado las necesidades del sector.' },
+      { id: 'ra2b', text: 'Se han planteado posibles soluciones (producto innovador en la industria alimentaria).' },
+      { id: 'ra2c', text: 'Se ha obtenido la información relativa a las soluciones planteadas.' },
+      { id: 'ra2d', text: 'Se han identificado aspectos innovadores que puedan ser de aplicación.' },
+      { id: 'ra2e', text: 'Se ha realizado el estudio de viabilidad técnica del producto.' },
+      { id: 'ra2f', text: 'Se han identificado las partes que componen el proyecto.' },
+      { id: 'ra2g', text: 'Se han previsto los recursos materiales y humanos para realizarlo.' },
+      { id: 'ra2h', text: 'Se ha realizado el presupuesto económico correspondiente (costes, CVP, precios, competencia).' },
+      { id: 'ra2i', text: 'Se ha definido y elaborado la documentación para su diseño (ficha comercial, PLV, material publicitario).' },
+      { id: 'ra2j', text: 'Se han identificado los aspectos relacionados con la calidad del proyecto.' },
+      { id: 'ra2k', text: 'Se han presentado en público las ideas más relevantes de los proyectos propuestos.' },
+    ]
+  },
+  {
+    id: 'ra3',
+    code: 'RA3',
+    title: 'Planifica la ejecución del proyecto',
+    subtitle: 'Cronogramas · Recursos · Prevención de riesgos · Anexos',
+    phase: 'Fase II',
+    weight: 20,
+    color: '#7c3aed',
+    bg: '#f5f3ff',
+    icon: '📅',
+    ces: [
+      { id: 'ra3a', text: 'Se han temporizado las secuencias de las actividades.' },
+      { id: 'ra3b', text: 'Se han determinado los recursos y la logística de cada actividad.' },
+      { id: 'ra3c', text: 'Se han identificado permisos y autorizaciones en caso de ser necesarios.' },
+      { id: 'ra3d', text: 'Se han identificado las actividades que implican riesgos en su ejecución.' },
+      { id: 'ra3e', text: 'Se ha tenido en cuenta el plan de prevención de riesgos y los medios y equipos necesarios.' },
+      { id: 'ra3f', text: 'Se han asignado recursos materiales y humanos a cada actividad.' },
+      { id: 'ra3g', text: 'Se han tenido en cuenta posibles imprevistos.' },
+      { id: 'ra3h', text: 'Se han propuesto soluciones a los posibles imprevistos.' },
+      { id: 'ra3i', text: 'Se ha elaborado la documentación necesaria del plan de intervención.' },
+    ]
+  },
+  {
+    id: 'ra4',
+    code: 'RA4',
+    title: 'Realiza el seguimiento del proyecto',
+    subtitle: 'Seguimiento · Control de calidad · Conclusiones',
+    phase: 'Fases II–III',
+    weight: 20,
+    color: '#b45309',
+    bg: '#fffbeb',
+    icon: '🔍',
+    ces: [
+      { id: 'ra4a', text: 'Se ha definido el procedimiento de seguimiento de las actividades.' },
+      { id: 'ra4b', text: 'Se ha verificado la calidad de los resultados de las actividades.' },
+      { id: 'ra4c', text: 'Se han identificado posibles desviaciones de la planificación y/o los resultados esperados.' },
+      { id: 'ra4d', text: 'Se ha informado de las desviaciones en caso de ser necesario.' },
+      { id: 'ra4e', text: 'Se han solucionado las desviaciones y se han documentado las intervenciones.' },
+      { id: 'ra4f', text: 'Se ha definido y elaborado la documentación necesaria para la evaluación del proyecto en su conjunto.' },
+    ]
+  },
+  {
+    id: 'ra5',
+    code: 'RA5',
+    title: 'Transmite información con claridad y estructura',
+    subtitle: 'Documento final · Defensa oral · Comunicación técnica',
+    phase: 'Todas las fases',
+    weight: 20,
+    color: '#be185d',
+    bg: '#fdf2f8',
+    icon: '🗣️',
+    ces: [
+      { id: 'ra5a', text: 'Se ha mantenido una actitud ordenada y metódica en la transmisión de la información.' },
+      { id: 'ra5b', text: 'Se ha transmitido información verbal tanto horizontal como verticalmente.' },
+      { id: 'ra5c', text: 'Se ha transmitido información entre los miembros del grupo utilizando medios informáticos.' },
+      { id: 'ra5d', text: 'Se han conocido y empleado los términos técnicos en otras lenguas que sean estándares del sector.' },
+    ]
+  }
+];
+
+const LEVELS = [
+  { key: 'ex', label: 'Excelente', range: '9–10', score: 9.5, cls: 'level-ex', selCls: 'selected-ex',
+    desc: 'Análisis completo, coherente, bien documentado y contextualizado. Supera las expectativas.' },
+  { key: 'ad', label: 'Adecuado',  range: '7–8',  score: 7.5, cls: 'level-ad', selCls: 'selected-ad',
+    desc: 'Cumple correctamente los criterios con pequeñas carencias no significativas.' },
+  { key: 'ba', label: 'Básico',    range: '5–6',  score: 5.5, cls: 'level-ba', selCls: 'selected-ba',
+    desc: 'Aborda el criterio de forma incompleta o con escasa profundidad.' },
+  { key: 'in', label: 'Insuficiente', range: '<5', score: 2.5, cls: 'level-in', selCls: 'selected-in',
+    desc: 'El criterio no está abordado o presenta errores significativos.' },
+];
+
+// State
+let state = {};  // { ra1: { weight:20, obs:'', ces: { ra1a: 'ex'|'ad'|'ba'|'in'|null, … } }, … }
+let openRAs = new Set(['ra1','ra2','ra3','ra4','ra5']);
+
+function initState() {
+  DATA.forEach(ra => {
+    state[ra.id] = { weight: ra.weight, obs: '' };
+    state[ra.id].ces = {};
+    ra.ces.forEach(ce => state[ra.id].ces[ce.id] = null);
+  });
+}
+
+// ══════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════
+function render() {
+  renderSummary();
+  renderRAs();
+}
+
+function renderSummary() {
+  const container = document.getElementById('score-summary');
+  container.innerHTML = DATA.map(ra => {
+    const s = state[ra.id];
+    const raScore = calcRAScore(ra.id);
+    const pct = raScore !== null ? (raScore / 10) : 0;
+    const circumference = 2 * Math.PI * 22;
+    const offset = circumference - pct * circumference;
+    const color = raScore === null ? '#e2e8f0' : raScore >= 9 ? '#166534' : raScore >= 7 ? '#1d4ed8' : raScore >= 5 ? '#d97706' : '#dc2626';
+    const display = raScore !== null ? raScore.toFixed(1) : '—';
+    return `
+      <div class="bg-white rounded-xl border p-4 text-center" style="border-color:var(--border)">
+        <div class="text-xs font-semibold mb-2" style="color:${ra.color}">${ra.code}</div>
+        <svg class="score-ring mx-auto mb-2" viewBox="0 0 50 50">
+          <circle class="ring-track" cx="25" cy="25" r="22"/>
+          <circle class="ring-progress" cx="25" cy="25" r="22"
+            stroke="${color}"
+            stroke-dasharray="${circumference}"
+            stroke-dashoffset="${offset}"/>
+          <text x="25" y="29" text-anchor="middle" font-size="11" font-weight="600" fill="${color}" font-family="DM Serif Display,serif">${display}</text>
+        </svg>
+        <div class="text-xs font-medium truncate" style="color:var(--muted)">${ra.weight}%</div>
+      </div>`;
+  }).join('') + `
+    <div class="bg-white rounded-xl border p-4 text-center flex flex-col justify-center" style="border-color:var(--border); border-left: 4px solid var(--blue)">
+      <div class="text-xs font-semibold mb-1" style="color:var(--muted)">NOTA FINAL</div>
+      <div class="grade-badge" id="final-grade-disp" style="color:var(--blue)">${calcFinalGrade() !== null ? calcFinalGrade().toFixed(2) : '—'}</div>
+      <div class="text-xs mt-1" style="color:var(--muted)">sobre 10</div>
+    </div>`;
+  // update nav
+  const fg = calcFinalGrade();
+  document.getElementById('nav-grade').textContent = fg !== null ? fg.toFixed(2) : '—';
+  document.getElementById('nav-grade').style.color = fg === null ? 'var(--muted)' : fg >= 5 ? 'var(--blue)' : '#dc2626';
+}
+
+function renderRAs() {
+  const container = document.getElementById('ra-container');
+  container.innerHTML = DATA.map(ra => buildRACard(ra)).join('');
+  // Restore open state
+  DATA.forEach(ra => {
+    const body = document.getElementById(`body-${ra.id}`);
+    if (body) body.style.display = openRAs.has(ra.id) ? 'block' : 'none';
+  });
+}
+
+function buildRACard(ra) {
+  const s = state[ra.id];
+  const raScore = calcRAScore(ra.id);
+  const completedCEs = ra.ces.filter(ce => s.ces[ce.id] !== null).length;
+
+  const cesHTML = ra.ces.map((ce, idx) => {
+    const selected = s.ces[ce.id];
+    return `
+    <div class="ce-row">
+      <div>
+        <div class="flex items-start gap-2">
+          <span class="text-xs font-bold mt-0.5 shrink-0" style="color:${ra.color}">${ra.code.toLowerCase()}${String.fromCharCode(97+idx)})</span>
+          <span class="text-sm" style="color:var(--text)">${ce.text}</span>
+        </div>
+      </div>
+      <div class="flex gap-1.5 levels-row shrink-0" style="flex-direction:column; align-items:flex-end">
+        <div class="flex gap-1.5">
+          ${LEVELS.map(lv => `
+            <button type="button"
+              class="level-btn text-xs font-medium px-2 py-1 rounded-md ${lv.cls} ${selected === lv.key ? lv.selCls : ''}"
+              onclick="selectLevel('${ra.id}','${ce.id}','${lv.key}')"
+              title="${lv.desc}">
+              ${lv.label} <span class="opacity-70">${lv.range}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const scoreLabel = raScore !== null
+    ? `<span class="text-sm font-bold" style="color:${ra.color}">${raScore.toFixed(1)}/10</span>`
+    : `<span class="text-sm" style="color:var(--muted)">Sin evaluar</span>`;
+
+  return `
+  <div class="ra-card" id="card-${ra.id}">
+    <div class="ra-header" onclick="toggleRA('${ra.id}')" style="background:${ra.bg}">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">${ra.icon}</span>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full text-white" style="background:${ra.color}">${ra.code}</span>
+            <span class="text-sm font-semibold">${ra.title}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-white border" style="color:var(--muted);border-color:var(--border)">${ra.phase}</span>
+          </div>
+          <div class="text-xs mt-0.5" style="color:var(--muted)">${ra.subtitle} · ${completedCEs}/${ra.ces.length} CE evaluados</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 shrink-0">
+        ${scoreLabel}
+        <span id="arrow-${ra.id}" class="text-gray-400 text-lg transition-transform">${openRAs.has(ra.id)?'▲':'▼'}</span>
+      </div>
+    </div>
+
+    <div id="body-${ra.id}" class="ra-body">
+      <!-- Weight + obs controls -->
+      <div class="flex flex-wrap items-center gap-4 px-5 py-3" style="background:#fafafa; border-bottom:1px solid var(--border)">
+        <div class="flex items-center gap-3">
+          <label class="text-xs font-medium" style="color:var(--muted)">Peso en la nota final:</label>
+          <input type="range" min="0" max="40" step="1" value="${s.weight}"
+            oninput="updateWeight('${ra.id}', this.value)"
+            class="w-28">
+          <span id="weight-lbl-${ra.id}" class="text-sm font-semibold w-8" style="color:${ra.color}">${s.weight}%</span>
+        </div>
+        <div class="text-xs px-3 py-1 rounded-full" style="background:var(--blue-light);color:#1e40af">
+          Suma pesos: <span id="total-weight" class="font-bold">${totalWeight()}%</span>
+        </div>
+      </div>
+
+      <!-- CE rows -->
+      <div>
+        <!-- Header -->
+        <div class="grid px-5 py-2" style="grid-template-columns:1fr auto; background:#f8fafc; border-bottom:1px solid var(--border)">
+          <span class="text-xs font-medium" style="color:var(--muted)">Criterio de evaluación</span>
+          <span class="text-xs font-medium" style="color:var(--muted)">Nivel de desempeño</span>
+        </div>
+        ${cesHTML}
+      </div>
+
+      <!-- Observations -->
+      <div class="px-5 py-4" style="border-top:1px solid var(--border)">
+        <label class="block text-xs font-medium mb-1.5" style="color:var(--muted)">Observaciones ${ra.code}</label>
+        <textarea rows="2" placeholder="Anotaciones específicas para este resultado de aprendizaje…"
+          class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none resize-y"
+          style="border-color:var(--border)"
+          oninput="state['${ra.id}'].obs = this.value">${s.obs}</textarea>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+//  SCORING
+// ══════════════════════════════════════════
+function calcRAScore(raId) {
+  const s = state[raId];
+  const ra = DATA.find(r => r.id === raId);
+  const evaluated = ra.ces.filter(ce => s.ces[ce.id] !== null);
+  if (evaluated.length === 0) return null;
+  const sum = evaluated.reduce((acc, ce) => {
+    const lv = LEVELS.find(l => l.key === s.ces[ce.id]);
+    return acc + (lv ? lv.score : 0);
+  }, 0);
+  return sum / evaluated.length;
+}
+
+function calcFinalGrade() {
+  const tw = totalWeight();
+  if (tw === 0) return null;
+  let weighted = 0, usedWeight = 0;
+  DATA.forEach(ra => {
+    const score = calcRAScore(ra.id);
+    if (score !== null) {
+      weighted += score * state[ra.id].weight;
+      usedWeight += state[ra.id].weight;
+    }
+  });
+  if (usedWeight === 0) return null;
+  return weighted / usedWeight;
+}
+
+function totalWeight() {
+  return DATA.reduce((acc, ra) => acc + state[ra.id].weight, 0);
+}
+
+// ══════════════════════════════════════════
+//  INTERACTIONS
+// ══════════════════════════════════════════
+function selectLevel(raId, ceId, levelKey) {
+  // Toggle: click same → deselect
+  if (state[raId].ces[ceId] === levelKey) {
+    state[raId].ces[ceId] = null;
+  } else {
+    state[raId].ces[ceId] = levelKey;
+  }
+  render();
+  // Restore open state
+  openRAs.forEach(id => {
+    const b = document.getElementById(`body-${id}`);
+    if (b) b.style.display = 'block';
+  });
+}
+
+function toggleRA(raId) {
+  if (openRAs.has(raId)) openRAs.delete(raId);
+  else openRAs.add(raId);
+  const body = document.getElementById(`body-${raId}`);
+  const arrow = document.getElementById(`arrow-${raId}`);
+  if (body) body.style.display = openRAs.has(raId) ? 'block' : 'none';
+  if (arrow) arrow.textContent = openRAs.has(raId) ? '▲' : '▼';
+}
+
+function updateWeight(raId, val) {
+  state[raId].weight = parseInt(val);
+  document.getElementById(`weight-lbl-${raId}`).textContent = val + '%';
+  // Update all total-weight spans
+  document.querySelectorAll('#total-weight').forEach(el => el.textContent = totalWeight() + '%');
+  renderSummary();
+}
+
+function resetAll() {
+  if (!confirm('¿Restablecer toda la evaluación? Se perderán todas las puntuaciones.')) return;
+  initState();
+  openRAs = new Set(['ra1','ra2','ra3','ra4','ra5']);
+  render();
+}
+
+// ══════════════════════════════════════════
+//  FEEDBACK MODAL
+// ══════════════════════════════════════════
+function getLevelLabel(key) {
+  if (!key) return '—';
+  return LEVELS.find(l => l.key === key)?.label || '—';
+}
+function getLevelScore(key) {
+  if (!key) return null;
+  return LEVELS.find(l => l.key === key)?.score || null;
+}
+function getLevelColor(key) {
+  const map = { ex: '#166534', ad: '#1d4ed8', ba: '#d97706', in: '#dc2626' };
+  return map[key] || '#64748b';
+}
+
+function openFeedback() {
+  const alumno = document.getElementById('meta-alumno').value || 'Alumno/a sin especificar';
+  const docente = document.getElementById('meta-docente').value || 'Docente sin especificar';
+  const fecha = document.getElementById('meta-fecha').value
+    ? new Date(document.getElementById('meta-fecha').value).toLocaleDateString('es-ES', {day:'2-digit',month:'long',year:'numeric'})
+    : new Date().toLocaleDateString('es-ES', {day:'2-digit',month:'long',year:'numeric'});
+
+  document.getElementById('modal-meta').textContent = `${alumno} · Evaluado por ${docente} · ${fecha}`;
+
+  const fg = calcFinalGrade();
+  const fgDisplay = fg !== null ? fg.toFixed(2) : 'Sin calificar';
+  const fgColor = fg === null ? '#64748b' : fg >= 9 ? '#166534' : fg >= 7 ? '#1d4ed8' : fg >= 5 ? '#d97706' : '#dc2626';
+  const fgLabel = fg === null ? '—' : fg >= 9 ? 'SOBRESALIENTE' : fg >= 7 ? 'NOTABLE' : fg >= 5 ? 'SUFICIENTE' : 'INSUFICIENTE';
+
+  let strengths = [], improvements = [];
+
+  let raHTML = DATA.map(ra => {
+    const score = calcRAScore(ra.id);
+    const s = state[ra.id];
+    const scoreDisplay = score !== null ? score.toFixed(1) : '—';
+    const scoreColor = score === null ? '#64748b' : score >= 9 ? '#166534' : score >= 7 ? '#1d4ed8' : score >= 5 ? '#d97706' : '#dc2626';
+
+    if (score !== null && score >= 7) strengths.push(`${ra.code}: ${ra.title}`);
+    if (score !== null && score < 5) improvements.push(`${ra.code}: ${ra.title} (${scoreDisplay}/10) — Requiere revisión en profundidad.`);
+    else if (score !== null && score < 7) improvements.push(`${ra.code}: ${ra.title} (${scoreDisplay}/10) — Presenta carencias que deben ser subsanadas.`);
+
+    const ceRows = ra.ces.map((ce, idx) => {
+      const lvKey = s.ces[ce.id];
+      const lv = LEVELS.find(l => l.key === lvKey);
+      return `<tr>
+        <td style="padding:6px 8px;font-size:12px;border-bottom:1px solid #f1f5f9">${String.fromCharCode(97+idx)}) ${ce.text}</td>
+        <td style="padding:6px 8px;text-align:center;border-bottom:1px solid #f1f5f9">
+          ${lv
+            ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:${lv.cls.includes('ex')?'#dcfce7':lv.cls.includes('ad')?'#dbeafe':lv.cls.includes('ba')?'#fef3c7':'#fee2e2'};color:${lv.cls.includes('ex')?'#166534':lv.cls.includes('ad')?'#1e40af':lv.cls.includes('ba')?'#92400e':'#991b1b'}">${lv.label} (${lv.range})</span>`
+            : '<span style="font-size:11px;color:#94a3b8">No evaluado</span>'}
+        </td>
+      </tr>`;
+    }).join('');
+
+    return `
+    <div style="margin-bottom:1.5rem;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:${ra.bg}">
+        <div>
+          <span style="font-size:12px;font-weight:700;color:${ra.color}">${ra.code}</span>
+          <span style="font-size:13px;font-weight:600;margin-left:8px">${ra.title}</span>
+        </div>
+        <span style="font-family:'DM Serif Display',serif;font-size:1.4rem;font-weight:700;color:${scoreColor}">${scoreDisplay}/10</span>
+      </div>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:#f8fafc">
+          <th style="padding:6px 8px;font-size:11px;font-weight:500;color:#64748b;text-align:left">Criterio de evaluación</th>
+          <th style="padding:6px 8px;font-size:11px;font-weight:500;color:#64748b;text-align:center;width:180px">Nivel</th>
+        </tr></thead>
+        <tbody>${ceRows}</tbody>
+      </table>
+      ${s.obs ? `<div style="padding:8px 16px;font-size:12px;background:#fafafa;color:#64748b;border-top:1px solid #f1f5f9">📝 ${s.obs}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  const obsGlobal = document.getElementById('obs-global').value;
+
+  const strengthsHTML = strengths.length
+    ? `<ul>${strengths.map(s => `<li style="font-size:13px;padding:3px 0;color:#166534">✓ ${s}</li>`).join('')}</ul>`
+    : '<p style="font-size:13px;color:#94a3b8;font-style:italic">Sin puntos fuertes identificados todavía.</p>';
+
+  const improvHTML = improvements.length
+    ? `<ul>${improvements.map(s => `<li style="font-size:13px;padding:3px 0;color:#991b1b">• ${s}</li>`).join('')}</ul>`
+    : fg !== null
+      ? '<p style="font-size:13px;color:#166534">El proyecto cumple los objetivos en todos los RA evaluados.</p>'
+      : '<p style="font-size:13px;color:#94a3b8;font-style:italic">Completa la evaluación para ver las recomendaciones.</p>';
+
+  document.getElementById('modal-body').innerHTML = `
+    <!-- Grade banner -->
+    <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#eff6ff,#dbeafe);border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1.5rem;border:1px solid #bfdbfe">
+      <div>
+        <div style="font-size:12px;font-weight:500;color:#1e40af;margin-bottom:4px">CALIFICACIÓN FINAL</div>
+        <div style="font-family:'DM Serif Display',serif;font-size:3rem;line-height:1;color:${fgColor}">${fgDisplay}</div>
+        <div style="font-size:12px;font-weight:700;color:${fgColor};margin-top:4px">${fgLabel}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:12px;color:#64748b;margin-bottom:4px">Alumno/a</div>
+        <div style="font-size:15px;font-weight:600">${alumno}</div>
+        <div style="font-size:12px;color:#64748b;margin-top:8px">${fecha}</div>
+      </div>
+    </div>
+
+    <!-- Puntos fuertes -->
+    <div style="margin-bottom:1.25rem;padding:1rem 1.25rem;background:#f0fdf4;border-radius:10px;border:1px solid #bbf7d0">
+      <div style="font-size:13px;font-weight:700;color:#166534;margin-bottom:8px">✅ Puntos fuertes del proyecto</div>
+      ${strengthsHTML}
+    </div>
+
+    <!-- Mejoras -->
+    <div style="margin-bottom:1.25rem;padding:1rem 1.25rem;background:#fff5f5;border-radius:10px;border:1px solid #fecaca">
+      <div style="font-size:13px;font-weight:700;color:#991b1b;margin-bottom:8px">⚠️ Aspectos de mejora</div>
+      ${improvHTML}
+    </div>
+
+    <!-- RA Detail -->
+    <div style="font-size:14px;font-weight:700;margin-bottom:1rem;color:#0f172a">Detalle por Resultado de Aprendizaje</div>
+    ${raHTML}
+
+    <!-- Global obs -->
+    ${obsGlobal ? `
+    <div style="margin-top:1rem;padding:1rem 1.25rem;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px">📝 Observaciones globales</div>
+      <p style="font-size:13px;color:#475569;white-space:pre-wrap">${obsGlobal}</p>
+    </div>` : ''}
+
+    <!-- Legal note -->
+    <div style="margin-top:1.5rem;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:1rem">
+      Evaluación realizada conforme a los Resultados de Aprendizaje del Módulo 1713 — Proyecto Intermodular (Real Decreto 499/2024) · 2º C.F.G.M. Actividades Comerciales.
+    </div>`;
+
+  document.getElementById('modal-bg').classList.remove('hidden');
+}
+
+function closeFeedback() {
+  document.getElementById('modal-bg').classList.add('hidden');
+}
+
+function printModal() {
+  const content = document.getElementById('modal-body').innerHTML;
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <meta charset="UTF-8">
+    <title>Informe PI2</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>body{font-family:'DM Sans',sans-serif;padding:2cm;max-width:800px;margin:0 auto}h1{font-family:'DM Serif Display',serif}</style>
+    </head><body>
+    <h1 style="color:#1a4e8c;margin-bottom:4px">Informe de evaluación</h1>
+    <p style="color:#64748b;font-size:13px;margin-bottom:24px">Proyecto Intermodular II · 2º C.F.G.M. Actividades Comerciales · Módulo 1713</p>
+    ${content}
+    </body></html>`);
+  win.document.close();
+  setTimeout(() => { win.print(); }, 600);
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+initState();
+// Set today's date
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('meta-fecha').valueAsDate = new Date();
+});
+render();
+</script>
+</body>
+</html>
